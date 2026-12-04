@@ -2,6 +2,9 @@
 
 Built for **Kiroween 2026** (**Frankenstein** category) — stitching together **GitHub Repository Commit Forensics**, a **Playable 2D HTML5 Canvas Haunted Roguelike**, and a **Procedural Chiptune Web Audio Synth**.
 
+- **Live App:** https://gitdungeon-kiroween.onrender.com
+- **Repository:** https://github.com/Mohinth-P-S/gitdungeon-kiroween-2026
+
 ## What It Stitches Together (Frankenstein)
 1. **GitHub Commit Forensics (`src/engine/forensics.ts`, `src/engine/githubCommits.ts`):** Pulls live public GitHub repositories (`owner/repo`), pasted `git log` snippets, or curated haunted expeditions. Evaluates churn, late-night `00:00–05:00` pushes, `hotfix`/`hack` flags, and `revert`/`rollback` signals into a bounded `0–100` Risk Score.
 2. **Playable 2D Dungeon Generator (`src/engine/dungeonGen.ts`, `src/components/DungeonCanvas.tsx`):** Deterministically carves BFS-connected rooms and corridors with torchlight fog-of-war where risky commits spawn monsters (`Hotfix Wraith`, `Revert Zombie`, `2 AM Phantom`, `Churn Colossus` boss) and clean commits spawn restorative shrines (`+18 HP`).
