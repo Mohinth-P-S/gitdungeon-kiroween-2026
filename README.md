@@ -25,6 +25,11 @@ npm run build
 npm run dev
 ```
 
+## Known Limitations
+
+- **GitHub API rate limit:** Unauthenticated requests to the GitHub REST API are capped at 60 per hour per IP. Loading a large repository (or several in quick succession) will exhaust this budget and return a 403, at which point the app falls back to accepting pasted `git log` output.
+- **Client-side execution:** All commit fetching, forensic scoring, and dungeon generation run entirely in the browser. There is no server proxy, so the GitHub API limit is shared across everyone using the app from the same IP (e.g. behind NAT or a shared network), and no secrets can be used to raise the limit.
+
 ## License
 
 [MIT](./LICENSE)
