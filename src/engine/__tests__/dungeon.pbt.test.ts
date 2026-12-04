@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { activateShrine, findNextStepTowardObjective, strikeMonster } from '../combat';
+import { activateShrine, findNextStepTowardObjective, findPathToTarget, strikeMonster } from '../combat';
 import { buildDungeonWorld, computeReachableKeys, isWalkableTile } from '../dungeonGen';
 import { HAUNTED_EXPEDITIONS } from '../expeditions';
 import { analyzeCommit, parsePastedGitLog } from '../forensics';
@@ -204,6 +204,15 @@ describe('GitDungeon Engine — Unit & Expedition Tests', () => {
       expect(world.monsters.length).toBeGreaterThan(0);
       const nextStep = findNextStepTowardObjective(world, world.playerSpawn, world.monsters, world.shrines);
       expect(nextStep).not.toBeNull();
+      const firstMonster = world.monsters[0];
+      const fullPath = findPathToTarget(
+        world,
+        world.playerSpawn,
+        { x: firstMonster.x, y: firstMonster.y },
+        world.monsters
+      );
+      expect(fullPath.length).toBeGreaterThan(0);
+      expect(fullPath[fullPath.length - 1]).toEqual({ x: firstMonster.x, y: firstMonster.y });
       const md = buildExpeditionMarkdownReport(world);
       expect(md).toContain(exp.repoLabel);
       expect(md).toContain('Overall Repo Risk Score');

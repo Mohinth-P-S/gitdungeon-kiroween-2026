@@ -102,3 +102,73 @@ export function findNextStepTowardObjective(
 
   return null;
 }
+
+/**
+ * Finds the full shortest walkable path from `from` to `target` using BFS.
+ * Allows reaching `target` even if a living monster stands on `target` (final step triggers combat).
+ */
+export function findPathToTarget(
+  world: DungeonWorld,
+  from: Point,
+  target: Point,
+  monsters: DungeonMonster[]
+): Point[] {
+  if (from.x === target.x && from.y === target.y) return [];
+  if (
+    target.x < 0 ||
+    target.x >= world.width ||
+    target.y < 0 ||
+    target.y >= world.height ||
+    !isWalkableTile(world.grid[target.y][target.x])
+  ) {
+    return [];
+  }
+
+  const blockedMonsterSet = new Set(
+    monsters.filter((m) => !m.defeated).map((m) => `${m.x},${m.y}`)
+  );
+  const targetKey = `${target.x},${target.y}`;
+  const startKey = `${from.x},${from.y}`;
+
+  const queue: Point[] = [from];
+  const parent = new Map<string, Point | null>([[startKey, null]]);
+  const pointByKey = new Map<string, Point>([[startKey, from]]);
+
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    const curKey = `${cur.x},${cur.y}`;
+    if (curKey === targetKey) {
+      const path: Point[] = [];
+      let traceKey: string | null = targetKey;
+      while (traceKey && traceKey !== startKey) {
+        const pt = pointByKey.get(traceKey);
+        if (pt) path.push(pt);
+        const prev = parent.get(traceKey);
+        traceKey = prev ? `${prev.x},${prev.y}` : null;
+      }
+      return path.reverse();
+    }
+
+    const dirs: Point[] = [
+      { x: cur.x + 1, y: cur.y },
+      { x: cur.x - 1, y: cur.y },
+      { x: cur.x, y: cur.y + 1 },
+      { x: cur.x, y: cur.y - 1 }
+    ];
+
+    for (const next of dirs) {
+      if (next.x < 0 || next.x >= world.width || next.y < 0 || next.y >= world.height) continue;
+      if (!isWalkableTile(world.grid[next.y][next.x])) continue;
+      const nextKey = `${next.x},${next.y}`;
+      if (parent.has(nextKey)) continue;
+      if (nextKey !== targetKey && blockedMonsterSet.has(nextKey)) continue;
+
+      parent.set(nextKey, cur);
+      pointByKey.set(nextKey, next);
+      queue.push(next);
+    }
+  }
+
+  return [];
+}
+
