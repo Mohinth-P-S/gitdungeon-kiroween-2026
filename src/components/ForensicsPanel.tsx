@@ -26,16 +26,15 @@ export function ForensicsPanel({
   const sortedRoster = [...monsters].sort((a, b) => b.commit.riskScore - a.commit.riskScore);
 
   return (
-    <section className="card-pane" aria-label="Commit Autopsy and Forensics Inspector">
-      <div className="pane-head">
+    <section className="panel" aria-label="Commit Autopsy and Forensics Inspector">
+      <div className="panel-heading">
         <div>
-          <strong style={{ fontFamily: 'var(--font-display)', fontSize: '0.98rem' }}>
-            Commit Autopsy & Grimoire
-          </strong>
-          <div style={{ fontSize: '0.74rem', color: 'var(--text-mist)' }}>
-            Slay or click any commit monster to inspect its risk signals & diff
-          </div>
+          <span className="panel-kicker">TELEMETRY AUTOPSY // 02</span>
+          <h2>Commit Autopsy & Grimoire</h2>
         </div>
+        <span className="panel-status">
+          {monsters.filter((m) => m.defeated).length}/{monsters.length} SLAIN
+        </span>
       </div>
 
       <div className="forensics-body">
@@ -46,12 +45,8 @@ export function ForensicsPanel({
                 <span className="tag tag-danger">
                   {archetypeDisplayName(activeMonster.commit.archetype)}
                 </span>
-                {activeMonster.commit.isBoss && (
-                  <span className="tag tag-warn">BOSS COMMIT</span>
-                )}
-                <span className="tag">
-                  Risk {activeMonster.commit.riskScore}/100
-                </span>
+                {activeMonster.commit.isBoss && <span className="tag tag-warn">BOSS COMMIT</span>}
+                <span className="tag">Risk {activeMonster.commit.riskScore}/100</span>
               </div>
 
               {activeMonster.commit.htmlUrl && (
@@ -60,8 +55,8 @@ export function ForensicsPanel({
                   target="_blank"
                   rel="noreferrer"
                   style={{
-                    color: '#c084fc',
-                    fontSize: '0.75rem',
+                    color: '#7dd3fc',
+                    fontSize: '12px',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 4,
@@ -73,19 +68,19 @@ export function ForensicsPanel({
               )}
             </div>
 
-            <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>
+            <div style={{ fontWeight: 600, fontSize: '14.5px', color: '#ffffff' }}>
               {activeMonster.commit.message}
             </div>
 
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.74rem', color: 'var(--text-mist)' }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: '12px', color: 'var(--muted)' }}>
               SHA <strong>{activeMonster.commit.shortSha}</strong> · {activeMonster.commit.author} ·{' '}
               {activeMonster.commit.timestamp}
             </div>
 
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.74rem' }}>
-              <span style={{ color: '#34d399' }}>+{activeMonster.commit.additions}</span>{' '}
-              <span style={{ color: '#fb7185' }}>-{activeMonster.commit.deletions}</span>{' '}
-              <span style={{ color: 'var(--text-mist)' }}>
+            <div style={{ fontFamily: 'var(--mono)', fontSize: '12px' }}>
+              <span style={{ color: '#76e4d2' }}>+{activeMonster.commit.additions}</span>{' '}
+              <span style={{ color: '#fda4af' }}>-{activeMonster.commit.deletions}</span>{' '}
+              <span style={{ color: 'var(--muted)' }}>
                 across {activeMonster.commit.filesChanged} file(s) · HP {activeMonster.hp}/{activeMonster.maxHp} (
                 {activeMonster.defeated ? 'SLAIN' : 'ACTIVE'})
               </span>
@@ -100,8 +95,8 @@ export function ForensicsPanel({
             </div>
 
             {loadingDiffSha === activeMonster.commit.sha && (
-              <div style={{ fontSize: '0.76rem', color: 'var(--text-mist)' }}>
-                Summoning commit diff from GitHub...
+              <div style={{ fontSize: '12px', color: 'var(--sky-light)' }}>
+                Fetching commit diff from GitHub...
               </div>
             )}
 
@@ -111,9 +106,9 @@ export function ForensicsPanel({
                   <div key={file.filename}>
                     <div
                       style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: '0.73rem',
-                        color: '#ddd6fe',
+                        fontFamily: 'var(--mono)',
+                        fontSize: '11.5px',
+                        color: '#dfc79c',
                         marginBottom: 4
                       }}
                     >
@@ -147,14 +142,14 @@ export function ForensicsPanel({
         <div>
           <div
             style={{
-              fontSize: '0.76rem',
+              font: '700 11px var(--mono)',
               textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-              color: 'var(--text-mist)',
-              marginBottom: 6
+              letterSpacing: '0.12em',
+              color: 'var(--sky)',
+              marginBottom: 8
             }}
           >
-            Dungeon Commit Roster ({monsters.length} Monsters · {shrines.length} Shrines)
+            Dungeon Commit Roster ({monsters.length} Threats · {shrines.length} Shrines)
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -166,13 +161,13 @@ export function ForensicsPanel({
                 onClick={() => onSelectMonster(m.id)}
               >
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', fontWeight: 600 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '12.5px', fontWeight: 600 }}>
                     {m.defeated ? (
-                      <Skull size={14} color="#a78bfa" />
+                      <Skull size={14} color="#7dd3fc" />
                     ) : m.commit.isBoss ? (
-                      <Flame size={14} color="#fbbf24" />
+                      <Flame size={14} color="#dfc79c" />
                     ) : (
-                      <ShieldAlert size={14} color="#fb7185" />
+                      <ShieldAlert size={14} color="#ef4444" />
                     )}
                     <span
                       style={{
@@ -184,15 +179,15 @@ export function ForensicsPanel({
                       [{m.commit.shortSha}] {m.commit.message}
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-mist)', marginTop: 2 }}>
+                  <div style={{ fontSize: '11.5px', color: 'var(--faint)', marginTop: 2 }}>
                     {archetypeDisplayName(m.commit.archetype)} · Risk {m.commit.riskScore}/100 · {m.commit.author}
                   </div>
                 </div>
                 <span
                   style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '0.72rem',
-                    color: m.defeated ? '#34d399' : '#fda4af',
+                    fontFamily: 'var(--mono)',
+                    fontSize: '11.5px',
+                    color: m.defeated ? '#76e4d2' : '#fda4af',
                     flexShrink: 0
                   }}
                 >
