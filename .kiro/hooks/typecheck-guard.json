@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "TypeScript & Production Build Guard",
+      "trigger": "PostTaskExec",
+      "matcher": ".*",
+      "action": {
+        "type": "command",
+        "command": "npm run build"
+      }
+    }
+  ]
+}
