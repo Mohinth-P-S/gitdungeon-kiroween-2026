@@ -26,7 +26,6 @@ interface DungeonCanvasProps {
   selectedMonsterId: string | null;
   walkPreviewPath: Point[];
   effects: FloatingFx[];
-  highContrast: boolean;
   onClickTile: (pt: Point) => void;
 }
 
@@ -34,11 +33,11 @@ const TILE_PX = 24;
 const TORCH_RADIUS = 6;
 
 const ARCHETYPE_PALETTE: Record<MonsterArchetype, { primary: string; glyph: string }> = {
-  HOTFIX_WRAITH: { primary: '#f43f5e', glyph: '!' },
-  REVERT_ZOMBIE: { primary: '#10b981', glyph: '↺' },
-  MIDNIGHT_PHANTOM: { primary: '#a855f7', glyph: '☾' },
-  CHURN_COLOSSUS: { primary: '#f59e0b', glyph: '★' },
-  BLESSED_SCROLL: { primary: '#34d399', glyph: '+' }
+  HOTFIX_WRAITH: { primary: '#c76f78', glyph: '!' },
+  REVERT_ZOMBIE: { primary: '#5ea38c', glyph: '↺' },
+  MIDNIGHT_PHANTOM: { primary: '#937db8', glyph: '☾' },
+  CHURN_COLOSSUS: { primary: '#c79554', glyph: '★' },
+  BLESSED_SCROLL: { primary: '#5ea38c', glyph: '+' }
 };
 
 export function DungeonCanvas({
@@ -50,7 +49,6 @@ export function DungeonCanvas({
   selectedMonsterId,
   walkPreviewPath,
   effects,
-  highContrast,
   onClickTile
 }: DungeonCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -65,9 +63,7 @@ export function DungeonCanvas({
     let rafId = 0;
 
     const render = (now: number) => {
-      const pulse = highContrast ? 0 : Math.sin(now / 260) * 1.4;
-
-      ctx.fillStyle = '#090e1a';
+      ctx.fillStyle = '#121721';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       for (let y = 0; y < world.height; y += 1) {
@@ -81,51 +77,48 @@ export function DungeonCanvas({
           const px = x * TILE_PX;
           const py = y * TILE_PX;
 
-          if (!explored && !highContrast) {
-            ctx.fillStyle = tile === 'WALL' ? '#0b101d' : '#101728';
+          if (!explored) {
+            ctx.fillStyle = tile === 'WALL' ? '#141923' : '#181f2c';
             ctx.fillRect(px, py, TILE_PX, TILE_PX);
             continue;
           }
 
           if (tile === 'WALL') {
-            ctx.fillStyle = inTorch || highContrast ? '#1e293b' : '#151e2e';
+            ctx.fillStyle = inTorch ? '#263042' : '#1f2837';
             ctx.fillRect(px, py, TILE_PX, TILE_PX);
-            ctx.strokeStyle = '#283548';
+            ctx.strokeStyle = '#2f3b4f';
             ctx.lineWidth = 1;
             ctx.strokeRect(px + 0.5, py + 0.5, TILE_PX - 1, TILE_PX - 1);
           } else {
             if (tile === 'CORRIDOR') {
-              ctx.fillStyle = inTorch || highContrast ? '#172033' : '#111929';
+              ctx.fillStyle = inTorch ? '#1c2433' : '#171e2b';
             } else if (tile === 'BOSS_ALTAR') {
-              ctx.fillStyle = inTorch || highContrast ? '#331b26' : '#22131b';
+              ctx.fillStyle = inTorch ? '#2d2228' : '#241c21';
             } else if (tile === 'SPAWN') {
-              ctx.fillStyle = inTorch || highContrast ? '#142d3d' : '#0f202c';
+              ctx.fillStyle = inTorch ? '#1e2c3a' : '#192430';
             } else {
-              ctx.fillStyle = inTorch || highContrast ? '#1b263b' : '#131b2b';
+              ctx.fillStyle = inTorch ? '#202939' : '#19212f';
             }
             ctx.fillRect(px, py, TILE_PX, TILE_PX);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
-            ctx.fillRect(px + 2, py + 2, TILE_PX - 4, TILE_PX - 4);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.strokeRect(px, py, TILE_PX, TILE_PX);
           }
         }
       }
 
-      // Draw active click-to-walk breadcrumb path
       for (const step of walkPreviewPath) {
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.fillStyle = 'rgba(99, 150, 204, 0.5)';
         ctx.beginPath();
         ctx.arc(step.x * TILE_PX + TILE_PX / 2, step.y * TILE_PX + TILE_PX / 2, 3, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Hover cursor highlight on walkable tiles
       if (hoveredTile && world.grid[hoveredTile.y]?.[hoveredTile.x] !== 'WALL') {
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+        ctx.strokeStyle = 'rgba(138, 178, 222, 0.7)';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(hoveredTile.x * TILE_PX + 1, hoveredTile.y * TILE_PX + 1, TILE_PX - 2, TILE_PX - 2);
       }
 
-      // Checkpoints / Shrines
       for (const shrine of shrines) {
         const cx = shrine.x * TILE_PX + TILE_PX / 2;
         const cy = shrine.y * TILE_PX + TILE_PX / 2;
@@ -133,13 +126,13 @@ export function DungeonCanvas({
         ctx.save();
         ctx.beginPath();
         ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-        ctx.fillStyle = shrine.activated ? '#334155' : '#065f46';
+        ctx.fillStyle = shrine.activated ? '#2d3748' : '#2b5446';
         ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = shrine.activated ? '#64748b' : '#34d399';
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = shrine.activated ? '#64748b' : '#5ea38c';
         ctx.stroke();
 
-        ctx.fillStyle = shrine.activated ? '#94a3b8' : '#ecfdf5';
+        ctx.fillStyle = shrine.activated ? '#94a3b8' : '#e6f2ed';
         ctx.font = 'bold 12px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -147,93 +140,72 @@ export function DungeonCanvas({
         ctx.restore();
       }
 
-      // Commit Monsters
       for (const m of monsters) {
         const cx = m.x * TILE_PX + TILE_PX / 2;
         const cy = m.y * TILE_PX + TILE_PX / 2;
         const palette = ARCHETYPE_PALETTE[m.commit.archetype];
 
         if (m.defeated) {
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(cx - 5, cy - 4, 10, 10);
-          ctx.fillStyle = '#38bdf8';
-          ctx.font = 'bold 10px JetBrains Mono, monospace';
+          ctx.fillStyle = '#2d3748';
+          ctx.fillRect(cx - 5, cy - 5, 10, 10);
+          ctx.fillStyle = '#9aa6b8';
+          ctx.font = 'bold 10px Inter, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('✓', cx, cy + 4);
+          ctx.textBaseline = 'middle';
+          ctx.fillText('✓', cx, cy + 0.5);
           continue;
         }
 
-        const bob = pulse * 0.7;
         ctx.save();
         if (m.id === selectedMonsterId) {
           ctx.beginPath();
-          ctx.arc(cx, cy, 12, 0, Math.PI * 2);
-          ctx.strokeStyle = '#facc15';
+          ctx.arc(cx, cy, 11.5, 0, Math.PI * 2);
+          ctx.strokeStyle = '#c79554';
           ctx.lineWidth = 2;
           ctx.stroke();
         }
 
         ctx.beginPath();
-        ctx.arc(cx, cy + bob, m.commit.isBoss ? 9.5 : 8, 0, Math.PI * 2);
+        ctx.arc(cx, cy, m.commit.isBoss ? 9.5 : 8, 0, Math.PI * 2);
         ctx.fillStyle = palette.primary;
         ctx.fill();
         if (m.commit.isBoss) {
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = '#e5cfad';
           ctx.stroke();
         }
 
-        ctx.fillStyle = '#090e1a';
+        ctx.fillStyle = '#121721';
         ctx.font = 'bold 11px JetBrains Mono, monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(palette.glyph, cx, cy + bob + 0.5);
+        ctx.fillText(palette.glyph, cx, cy + 0.5);
 
         const hpRatio = Math.max(0, m.hp / Math.max(1, m.maxHp));
-        ctx.fillStyle = '#090e1a';
+        ctx.fillStyle = '#10141c';
         ctx.fillRect(m.x * TILE_PX + 3, m.y * TILE_PX - 3, TILE_PX - 6, 3.5);
-        ctx.fillStyle = hpRatio > 0.5 ? '#fbbf24' : '#f43f5e';
+        ctx.fillStyle = hpRatio > 0.5 ? '#c79554' : '#c76f78';
         ctx.fillRect(m.x * TILE_PX + 3, m.y * TILE_PX - 3, (TILE_PX - 6) * hpRatio, 3.5);
         ctx.restore();
       }
 
-      // Warm Explorer Aura
-      if (!highContrast) {
-        const pxCenter = playerPos.x * TILE_PX + TILE_PX / 2;
-        const pyCenter = playerPos.y * TILE_PX + TILE_PX / 2;
-        const grad = ctx.createRadialGradient(
-          pxCenter,
-          pyCenter,
-          8,
-          pxCenter,
-          pyCenter,
-          TORCH_RADIUS * TILE_PX
-        );
-        grad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
-        grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-
-      // Player Avatar
       const pcx = playerPos.x * TILE_PX + TILE_PX / 2;
       const pcy = playerPos.y * TILE_PX + TILE_PX / 2;
       ctx.save();
       ctx.beginPath();
       ctx.arc(pcx, pcy, 9, 0, Math.PI * 2);
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#6396cc';
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = '#e6ebf2';
       ctx.stroke();
-      ctx.fillStyle = '#082f49';
+      ctx.fillStyle = '#10141c';
       ctx.font = 'bold 11px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('@', pcx, pcy + 0.5);
       ctx.restore();
 
-      // Floating Popups
       for (const fx of effects) {
         const age = now - fx.createdAt;
         if (age > 950) continue;
@@ -241,7 +213,7 @@ export function DungeonCanvas({
         ctx.save();
         ctx.globalAlpha = Math.max(0, 1 - age / 950);
         ctx.fillStyle = fx.color;
-        ctx.font = 'bold 12px JetBrains Mono, monospace';
+        ctx.font = 'bold 12px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(fx.text, fx.x * TILE_PX + TILE_PX / 2, fx.y * TILE_PX - 6 - lift);
         ctx.restore();
@@ -261,8 +233,7 @@ export function DungeonCanvas({
     selectedMonsterId,
     walkPreviewPath,
     hoveredTile,
-    effects,
-    highContrast
+    effects
   ]);
 
   const toTileCoord = (e: React.MouseEvent<HTMLCanvasElement>): Point | null => {
@@ -286,7 +257,7 @@ export function DungeonCanvas({
       height={world.height * TILE_PX}
       className="dungeon-canvas"
       tabIndex={0}
-      aria-label={`GitDungeon interactive map for ${world.repoLabel}. Click anywhere to walk there or use Arrow keys / WASD.`}
+      aria-label={`Interactive repository map for ${world.repoLabel}`}
       onMouseMove={(e) => setHoveredTile(toTileCoord(e))}
       onMouseLeave={() => setHoveredTile(null)}
       onClick={(e) => {

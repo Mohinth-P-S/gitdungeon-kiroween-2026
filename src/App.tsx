@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Compass,
   Download,
-  Eye,
   FileText,
   Flame,
   Github,
@@ -15,8 +14,7 @@ import {
   RotateCcw,
   Swords,
   Volume2,
-  VolumeX,
-  X
+  VolumeX
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { dungeonSynth } from './audio/dungeonSynth';
@@ -67,19 +65,15 @@ export function App() {
   const [selectedMonsterId, setSelectedMonsterId] = useState<string | null>(
     () => world.monsters[0]?.id ?? null
   );
-  const [combatLog, setCombatLog] = useState(
-    'Ready! Click anywhere on the map to walk there, use Arrow keys / WASD, or press Auto-Play.'
-  );
+  const [statusMessage, setStatusMessage] = useState('Ready');
   const [effects, setEffects] = useState<FloatingFx[]>([]);
   const [walkQueue, setWalkQueue] = useState<Point[]>([]);
   const [autoPlay, setAutoPlay] = useState(false);
-  const [showGuide, setShowGuide] = useState(true);
   const [githubInput, setGithubInput] = useState('');
   const [isLoadingRepo, setIsLoadingRepo] = useState(false);
   const [loadingDiffSha, setLoadingDiffSha] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [audioOn, setAudioOn] = useState(false);
-  const [highContrast, setHighContrast] = useState(false);
   const [showLogModal, setShowLogModal] = useState(false);
   const [pastedLog, setPastedLog] = useState(
     'a19f02b | alex | 2026-12-04T02:14:00Z | hotfix: emergency auth bypass fix | +94/-22\nc381ab0 | sam | 2026-12-04T03:05:00Z | Revert "emergency auth bypass fix" | +22/-94\nd8810ef | maya | 2026-12-03T16:40:00Z | test: add deterministic regression suite | +18/-0'
@@ -118,9 +112,7 @@ export function App() {
     setExploredKeys(computeInitialExplored(nextWorld.playerSpawn));
     setSelectedMonsterId(nextWorld.monsters[0]?.id ?? null);
     setErrorMsg(null);
-    setCombatLog(
-      `Loaded ${nextWorld.repoLabel} — ${nextWorld.monsters.length} risky commits to check (Repo Risk ${nextWorld.overallRisk}/100).`
-    );
+    setStatusMessage(`Loaded ${nextWorld.repoLabel}`);
     dungeonSynth.play('boss');
   }, []);
 
@@ -163,19 +155,19 @@ export function App() {
       setSelectedMonsterId(target.id);
 
       if (res.slainNow) {
-        pushEffect({ x: target.x, y: target.y }, 'CHECKED!', '#34d399');
-        setCombatLog(
-          `Cleared ${archetypeDisplayName(target.commit.archetype)} [${target.commit.shortSha}]: "${target.commit.message}"`
+        pushEffect({ x: target.x, y: target.y }, 'Checked!', '#5ea38c');
+        setStatusMessage(
+          `Checked ${archetypeDisplayName(target.commit.archetype)} [${target.commit.shortSha}]`
         );
         dungeonSynth.play('slay');
         void ensureCommitDiffLoaded(target);
       } else if (res.target) {
         const counterDmg = Math.max(3, Math.round(target.commit.riskScore / 14));
         setPlayerHp((hp) => Math.max(10, hp - counterDmg));
-        pushEffect({ x: target.x, y: target.y }, `-${PLAYER_ATTACK_DAMAGE}`, '#fbbf24');
-        pushEffect(playerPos, `-${counterDmg}`, '#f43f5e');
-        setCombatLog(
-          `Battling [${target.commit.shortSha}] — dealt ${PLAYER_ATTACK_DAMAGE} dmg (${res.target.hp}/${res.target.maxHp} HP left).`
+        pushEffect({ x: target.x, y: target.y }, `-${PLAYER_ATTACK_DAMAGE}`, '#c79554');
+        pushEffect(playerPos, `-${counterDmg}`, '#c76f78');
+        setStatusMessage(
+          `Battling [${target.commit.shortSha}] (${res.target.hp}/${res.target.maxHp} HP left)`
         );
         dungeonSynth.play('strike');
       }
@@ -201,10 +193,8 @@ export function App() {
         const res = activateShrine(shrines, shrineHere.id);
         setShrines(res.shrines);
         setPlayerHp((hp) => Math.min(PLAYER_MAX_HP, hp + res.healed));
-        pushEffect({ x: nx, y: ny }, `+${res.healed} HP`, '#34d399');
-        setCombatLog(
-          `Safe checkpoint [${shrineHere.commit.shortSha}] restored +${res.healed} HP ("${shrineHere.commit.message}").`
-        );
+        pushEffect({ x: nx, y: ny }, `+${res.healed} HP`, '#5ea38c');
+        setStatusMessage(`Checkpoint [${shrineHere.commit.shortSha}] restored +${res.healed} HP`);
         dungeonSynth.play('shrine');
       }
 
@@ -225,7 +215,7 @@ export function App() {
       performStrike(adjacent);
       return;
     }
-    setCombatLog('Move next to a monster (or click one on the map) to battle and inspect it.');
+    setStatusMessage('Move next to a commit node to strike.');
   }, [monsters, performStrike, playerPos]);
 
   const handleAutoStep = useCallback(() => {
@@ -239,7 +229,7 @@ export function App() {
 
     const nextStep = findNextStepTowardObjective(world, playerPos, monsters, shrines);
     if (!nextStep) {
-      setCombatLog('All risky commits in this repository have been checked!');
+      setStatusMessage('All commits checked');
       setAutoPlay(false);
       return false;
     }
@@ -247,7 +237,6 @@ export function App() {
     return true;
   }, [attemptMove, monsters, performStrike, playerPos, shrines, world]);
 
-  // Smooth Auto-Play loop (runs automatically when user clicks Auto-Play)
   useEffect(() => {
     if (!autoPlay) return;
     const timer = window.setTimeout(() => {
@@ -256,7 +245,6 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [autoPlay, handleAutoStep]);
 
-  // Smooth click-to-walk queue loop
   useEffect(() => {
     if (autoPlay || walkQueue.length === 0) return;
     const timer = window.setTimeout(() => {
@@ -268,7 +256,6 @@ export function App() {
           (m) => !m.defeated && m.x === nextPt.x && m.y === nextPt.y
         );
         attemptMove(dx, dy);
-        // Keep targeting monster until defeated if user clicked a monster
         if (blockedByMonster && blockedByMonster.hp > PLAYER_ATTACK_DAMAGE) {
           return;
         }
@@ -280,7 +267,6 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [attemptMove, autoPlay, monsters, playerPos, walkQueue]);
 
-  // Keyboard controls
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -388,29 +374,26 @@ export function App() {
   const bossAlive = monsters.some((m) => m.commit.isBoss && !m.defeated);
 
   return (
-    <div className="dungeon-shell" data-high-contrast={highContrast ? 'true' : 'false'}>
+    <div className="dungeon-shell">
       <header className="topbar">
         <div className="brand">
           <div className="brand-sigil" aria-hidden="true">
             <Swords size={20} />
           </div>
-          <div>
-            <h1>GitDungeon</h1>
-            <p>Explore any Git repository as an interactive bug-hunt game</p>
-          </div>
+          <h1>GitDungeon</h1>
         </div>
 
         <div className="topbar-actions">
           <button
             type="button"
-            className={`btn ${autoPlay ? 'btn-warn' : 'btn-play'}`}
+            className={`btn ${autoPlay ? 'btn-pause' : 'btn-play'}`}
             disabled={slainCount === monsters.length && !autoPlay}
             onClick={() => {
               setWalkQueue([]);
               setAutoPlay((v) => !v);
             }}
           >
-            {autoPlay ? <Pause size={15} /> : <Play size={15} />}
+            {autoPlay ? <Pause size={16} /> : <Play size={16} />}
             {autoPlay ? 'Pause Auto-Play' : 'Auto-Play'}
           </button>
 
@@ -423,11 +406,11 @@ export function App() {
               handleAutoStep();
             }}
           >
-            <Compass size={15} /> Next Step
+            <Compass size={16} /> Next Step
           </button>
 
           <button type="button" className="btn" onClick={handleExportReport}>
-            <Download size={15} /> Download Report
+            <Download size={16} /> Download Report
           </button>
 
           <button
@@ -436,53 +419,21 @@ export function App() {
             onClick={() => setAudioOn(dungeonSynth.setEnabled(!audioOn))}
             aria-pressed={audioOn}
           >
-            {audioOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
+            {audioOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
             {audioOn ? 'Sound On' : 'Sound Off'}
-          </button>
-
-          <button
-            type="button"
-            className={`btn ${highContrast ? 'btn-primary' : ''}`}
-            onClick={() => setHighContrast((v) => !v)}
-            aria-pressed={highContrast}
-          >
-            <Eye size={15} /> High Contrast
           </button>
         </div>
       </header>
 
       <main className="main-wrap">
-        {showGuide && (
-          <div className="guide-banner">
-            <span>
-              <strong>How to play:</strong> Press <strong>Auto-Play</strong> to watch it explore
-              automatically, <strong>click anywhere on the map</strong> to walk there, or use{' '}
-              <strong>Arrow keys / WASD</strong> and <strong>Space</strong> to battle risky commits.
-            </span>
-            <button
-              type="button"
-              className="btn"
-              style={{ padding: '4px 8px' }}
-              aria-label="Hide guide"
-              onClick={() => setShowGuide(false)}
-            >
-              <X size={14} />
-            </button>
-          </div>
-        )}
-
         <section className="source-bar" aria-label="Choose repository">
           <div className="pill-row">
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginRight: 2 }}>
-              Samples:
-            </span>
             {HAUNTED_EXPEDITIONS.map((exp) => (
               <button
                 key={exp.id}
                 type="button"
                 className={`pill ${activePresetId === exp.id ? 'active' : ''}`}
                 onClick={() => handleSelectExpedition(exp.id)}
-                title={exp.tagline}
               >
                 {exp.name}
               </button>
@@ -493,19 +444,19 @@ export function App() {
             <input
               type="text"
               className="crypt-input"
-              placeholder="Any public GitHub repo (e.g. expressjs/express)"
+              placeholder="GitHub repo (e.g. expressjs/express)"
               aria-label="Public GitHub repository owner/repo or URL"
               value={githubInput}
               onChange={(e) => setGithubInput(e.target.value)}
             />
             <button type="submit" className="btn btn-primary" disabled={isLoadingRepo}>
-              <Github size={14} /> {isLoadingRepo ? 'Loading...' : 'Load Repo'}
+              <Github size={15} /> {isLoadingRepo ? 'Loading...' : 'Load Repo'}
             </button>
           </form>
 
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button type="button" className="btn" onClick={() => setShowLogModal(true)}>
-              <FileText size={14} /> Paste git log
+              <FileText size={15} /> Paste Git Log
             </button>
             <button
               type="button"
@@ -517,7 +468,7 @@ export function App() {
                 )
               }
             >
-              <RotateCcw size={14} /> Restart
+              <RotateCcw size={15} /> Restart
             </button>
           </div>
         </section>
@@ -533,72 +484,42 @@ export function App() {
 
         <section className="hud-grid" aria-label="Repo Stats">
           <div className="hud-card">
-            <span className="hud-label">Your Health</span>
-            <span className="hud-val" style={{ color: playerHp > 50 ? '#34d399' : '#fbbf24' }}>
-              {playerHp} / {PLAYER_MAX_HP} HP
-            </span>
-            <span className="hud-sub">Green + checkpoints heal +18 HP</span>
+            <span className="hud-label">Health</span>
+            <span className="hud-val">{playerHp} / {PLAYER_MAX_HP} HP</span>
           </div>
 
           <div className="hud-card">
             <span className="hud-label">Repo Risk Score</span>
-            <span
-              className="hud-val"
-              style={{
-                color:
-                  world.overallRisk >= 70
-                    ? '#f43f5e'
-                    : world.overallRisk >= 40
-                      ? '#fbbf24'
-                      : '#34d399'
-              }}
-            >
-              {world.overallRisk} / 100
-            </span>
+            <span className="hud-val">{world.overallRisk} / 100</span>
             <span className="hud-sub">{world.repoLabel}</span>
           </div>
 
           <div className="hud-card">
             <span className="hud-label">Commits Checked</span>
-            <span className="hud-val" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <CheckCircle2 size={18} color="#38bdf8" /> {slainCount} / {monsters.length}
+            <span className="hud-val" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <CheckCircle2 size={20} color="#5ea38c" /> {slainCount} / {monsters.length}
             </span>
-            <span className="hud-sub">Battle monsters to inspect code diffs</span>
           </div>
 
           <div className="hud-card">
             <span className="hud-label">Main Boss Commit</span>
-            <span
-              className="hud-val"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 7,
-                color: bossAlive ? '#f59e0b' : '#34d399'
-              }}
-            >
-              <Flame size={18} /> {bossAlive ? 'Active' : 'Cleared!'}
+            <span className="hud-val" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Flame size={20} color={bossAlive ? '#c79554' : '#5ea38c'} />
+              {bossAlive ? 'Active' : 'Cleared'}
             </span>
-            <span className="hud-sub">Biggest risky commit in repo</span>
           </div>
         </section>
 
         <div className="arena-split">
-          <section className="card-pane" aria-label="Interactive Repo Map">
+          <section className="card-pane" aria-label="Repository Map">
             <div className="pane-head">
-              <div>
-                <strong style={{ fontSize: '0.96rem' }}>Repository Dungeon Map</strong>
-                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                  Click any room or monster to walk straight there
-                </div>
-              </div>
+              <span className="pane-title">Repository Map</span>
               <div className="legend-strip">
-                <span style={{ color: '#38bdf8' }}>● You</span>
-                <span style={{ color: '#f43f5e' }}>● Hotfix</span>
-                <span style={{ color: '#10b981' }}>● Rollback</span>
-                <span style={{ color: '#a855f7' }}>● Late-Night</span>
-                <span style={{ color: '#f59e0b' }}>★ Boss</span>
-                <span style={{ color: '#34d399' }}>+ Checkpoint</span>
+                <span className="legend-item"><span className="legend-dot" style={{ background: '#6396cc' }} /> You</span>
+                <span className="legend-item"><span className="legend-dot" style={{ background: '#c76f78' }} /> Hotfix</span>
+                <span className="legend-item"><span className="legend-dot" style={{ background: '#5ea38c' }} /> Rollback</span>
+                <span className="legend-item"><span className="legend-dot" style={{ background: '#937db8' }} /> Late-Night</span>
+                <span className="legend-item"><span className="legend-dot" style={{ background: '#c79554' }} /> Boss</span>
               </div>
             </div>
 
@@ -612,7 +533,6 @@ export function App() {
                 selectedMonsterId={selectedMonsterId}
                 walkPreviewPath={walkQueue}
                 effects={effects}
-                highContrast={highContrast}
                 onClickTile={(pt) => walkToTile(pt)}
               />
 
@@ -628,7 +548,7 @@ export function App() {
                       attemptMove(-1, 0);
                     }}
                   >
-                    <ArrowLeft size={15} />
+                    <ArrowLeft size={16} />
                   </button>
                   <button
                     type="button"
@@ -640,7 +560,7 @@ export function App() {
                       attemptMove(0, -1);
                     }}
                   >
-                    <ArrowUp size={15} />
+                    <ArrowUp size={16} />
                   </button>
                   <button
                     type="button"
@@ -652,7 +572,7 @@ export function App() {
                       attemptMove(0, 1);
                     }}
                   >
-                    <ArrowDown size={15} />
+                    <ArrowDown size={16} />
                   </button>
                   <button
                     type="button"
@@ -664,7 +584,7 @@ export function App() {
                       attemptMove(1, 0);
                     }}
                   >
-                    <ArrowRight size={15} />
+                    <ArrowRight size={16} />
                   </button>
                   <button
                     type="button"
@@ -675,17 +595,17 @@ export function App() {
                       handleStrikeAdjacent();
                     }}
                   >
-                    <Swords size={15} /> Strike (Space)
+                    <Swords size={16} /> Strike
                   </button>
                 </div>
 
-                <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                <span style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
                   Explored {exploredKeys.size} tiles
                 </span>
               </div>
 
-              <div className="combat-log" role="status" aria-live="polite">
-                {combatLog}
+              <div className="status-line" role="status" aria-live="polite">
+                {statusMessage}
               </div>
             </div>
           </section>
@@ -708,17 +628,13 @@ export function App() {
       {showLogModal && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Paste local git log">
           <div className="modal-card">
-            <strong style={{ fontSize: '1.05rem' }}>Load Commits from Local git log</strong>
-            <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              Paste <code>git log --oneline</code> or pipe-formatted lines (
-              <code>sha | author | ISO-date | message | +add/-del</code>):
-            </p>
+            <strong style={{ fontSize: '1.1rem' }}>Paste Local Git Log</strong>
             <textarea
               className="log-textarea"
               value={pastedLog}
               onChange={(e) => setPastedLog(e.target.value)}
             />
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button type="button" className="btn" onClick={() => setShowLogModal(false)}>
                 Cancel
               </button>
